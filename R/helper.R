@@ -134,10 +134,19 @@ int.eprior <- function(sdat, g.hat, d.hat){
         dat <- matrix(as.numeric(x), length(g), n, byrow=TRUE)
         resid2 <- (dat-g)^2
         sum2 <- resid2 %*% j
-        LH <- 1/(2*pi*d)^(n/2)*exp(-sum2/(2*d))
-        LH[LH=="NaN"]=0
-        g.star <- c(g.star, sum(g*LH)/sum(LH))
-        d.star <- c(d.star, sum(d*LH)/sum(LH))
+        log_LH <- -(n/2)*log(2*pi*d) - as.numeric(sum2)/(2*d)
+        log_LH[is.na(log_LH)] <- -Inf
+        max_log_LH <- suppressWarnings(max(log_LH))
+        if(!is.finite(max_log_LH)){
+            g.star <- c(g.star, as.numeric(g.hat[i]))
+            d.star <- c(d.star, as.numeric(d.hat[i]))
+        }else{
+            LH <- exp(log_LH - max_log_LH)
+            w_norm <- LH / sum(LH)
+            nz <- w_norm > 0
+            g.star <- c(g.star, sum(g[nz]*w_norm[nz]))
+            d.star <- c(d.star, sum(d[nz]*w_norm[nz]))
+        }
         ## if(i%%1000==0){cat(i,'\n')}
     }
     adjust <- rbind(g.star,d.star)
