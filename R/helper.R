@@ -105,7 +105,11 @@ it.sol  <- function(sdat,g.hat,d.hat,g.bar,t2,a,b,conv=.0001){
         g.new <- postmean(g.hat, g.bar, n, d.old, t2)
         sum2 <- rowSums((sdat - g.new %*% t(rep(1,ncol(sdat))))^2, na.rm=TRUE)
         d.new <- postvar(sum2, n, a, b)
-        change <- max(abs(g.new-g.old) / g.old, abs(d.new-d.old) / d.old)
+        g.denom <- abs(g.old)
+        g.denom[!is.na(g.denom) & g.denom == 0] <- 1
+        d.denom <- abs(d.old)
+        d.denom[!is.na(d.denom) & d.denom == 0] <- 1
+        change <- max(abs(g.new - g.old) / g.denom, abs(d.new - d.old) / d.denom)
         g.old <- g.new
         d.old <- d.new
         count <- count+1
