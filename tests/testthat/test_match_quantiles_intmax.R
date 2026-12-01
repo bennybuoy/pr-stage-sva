@@ -40,7 +40,7 @@ test_that("match_quantiles warns on > INT_MAX blow-ups without discarding valid 
     list(om = NA_real_, op = 0.2,     nm = 5,       np = 0.2),
     list(om = -1,       op = 0.2,     nm = 5,       np = 0.2),
     list(om = 5,        op = NA_real_, nm = 5,      np = 0.2),
-    list(om = 5,        op = 0,       nm = 5,       np = 0.2),
+    list(om = 5,        op = -0.2,    nm = 5,       np = 0.2),
     list(om = 5,        op = 0.2,     nm = Inf,     np = 0.2),
     list(om = 5,        op = 0.2,     nm = -1,      np = 0.2),
     list(om = 5,        op = 0.2,     nm = 5,       np = NA_real_),
@@ -70,6 +70,19 @@ test_that("match_quantiles warns on > INT_MAX blow-ups without discarding valid 
   ))
   expect_equal(length(out_ok$warns), 0L)
   expect_equal(out_ok$val[1, 1], 1 + qnbinom(pnbinom(49, mu = 50, size = 1 / 0.5), mu = 55, size = 1 / 0.5))
+
+  # 4b. Zero dispersion (phi == 0 -> size = Inf, R's Poisson limit) maps cleanly with zero warnings.
+  out_p0_old <- cap_warn(sva:::match_quantiles(matrix(10), matrix(10), 0, matrix(12), 0.2))
+  expect_equal(length(out_p0_old$warns), 0L)
+  expect_equal(out_p0_old$val[1, 1], 1 + qnbinom(pnbinom(9, mu = 10, size = Inf), mu = 12, size = 1 / 0.2))
+
+  out_p0_new <- cap_warn(sva:::match_quantiles(matrix(10), matrix(10), 0.2, matrix(12), 0))
+  expect_equal(length(out_p0_new$warns), 0L)
+  expect_equal(out_p0_new$val[1, 1], 1 + qnbinom(pnbinom(9, mu = 10, size = 1 / 0.2), mu = 12, size = Inf))
+
+  out_p0_both <- cap_warn(sva:::match_quantiles(matrix(10), matrix(10), 0, matrix(12), 0))
+  expect_equal(length(out_p0_both$warns), 0L)
+  expect_equal(out_p0_both$val[1, 1], 1 + qnbinom(pnbinom(9, mu = 10, size = Inf), mu = 12, size = Inf))
 
   # 5. Extreme outlier count (abs(tmp_p - 1) < 1e-4) retains original count with zero warnings.
   out_p1 <- cap_warn(sva:::match_quantiles(matrix(1e6), matrix(5), 0.2, matrix(1e10), 0.2))

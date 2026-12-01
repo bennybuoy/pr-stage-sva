@@ -53,7 +53,7 @@ match_quantiles <- function(counts_sub, old_mu, old_phi, new_mu, new_phi){
     for(b in 1:ncol(counts_sub)){
       if(counts_sub[a, b] <= 1){
         new_counts_sub[a,b] <- counts_sub[a, b]
-      }else if(!is.finite(old_mu[a, b]) || old_mu[a, b] < 0 || !is.finite(old_phi[a]) || old_phi[a] <= 0){
+      }else if(!is.finite(old_mu[a, b]) || old_mu[a, b] < 0 || !is.finite(old_phi[a]) || old_phi[a] < 0){
         new_counts_sub[a,b] <- counts_sub[a, b]
         n_nonfinite <- n_nonfinite + 1L
       }else{
@@ -61,7 +61,7 @@ match_quantiles <- function(counts_sub, old_mu, old_phi, new_mu, new_phi){
         if(abs(tmp_p-1)<1e-4){
           new_counts_sub[a,b] <- counts_sub[a, b]  
           # for outlier count, if p==1, will return Inf values -> use original count instead
-        }else if(!is.finite(new_mu[a, b]) || new_mu[a, b] < 0 || !is.finite(new_phi[a]) || new_phi[a] <= 0){
+        }else if(!is.finite(new_mu[a, b]) || new_mu[a, b] < 0 || !is.finite(new_phi[a]) || new_phi[a] < 0){
           new_counts_sub[a,b] <- counts_sub[a, b]
           n_nonfinite <- n_nonfinite + 1L
         }else{
