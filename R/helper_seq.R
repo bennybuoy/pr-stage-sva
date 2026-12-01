@@ -24,16 +24,19 @@ monte_carlo_int_NB <- function(dat, mu, gamma, phi, gene.subset.n){
       G_sub <- nrow(dat)-1
     }
     
-    #LH <- sapply(1:G_sub, function(j){sum(log2(dnbinom(x, mu=m[j,], size=1/phi_sub[j])+1))})  
-    LH <- sapply(1:G_sub, function(j){prod(dnbinom(x, mu=m[j,], size=1/phi_sub[j]))})
-    LH[is.nan(LH)]=0; 
-    if(sum(LH)==0 | is.na(sum(LH))){
+    log_LH <- sapply(1:G_sub, function(j){sum(dnbinom(x, mu=m[j,], size=1/phi_sub[j], log=TRUE))})
+    log_LH[is.na(log_LH)] <- -Inf
+    max_log_LH <- suppressWarnings(max(log_LH))
+    if(!is.finite(max_log_LH)){
       pos_res[[i]] <- c(gamma.star=as.numeric(gamma[i]), phi.star=as.numeric(phi[i]))
+      weights[[i]] <- as.matrix(rep(NA_real_, G_sub))
     }else{
-      pos_res[[i]] <- c(gamma.star=sum(gamma_sub*LH)/sum(LH), phi.star=sum(phi_sub*LH)/sum(LH))
+      LH <- exp(log_LH - max_log_LH)
+      w_norm <- LH / sum(LH)
+      nz <- w_norm > 0
+      pos_res[[i]] <- c(gamma.star=sum(gamma_sub[nz]*w_norm[nz]), phi.star=sum(phi_sub[nz]*w_norm[nz]))
+      weights[[i]] <- as.matrix(w_norm)
     }
-    
-    weights[[i]] <- as.matrix(LH/sum(LH))
   }
   pos_res <- do.call(rbind, pos_res)
   weights <- do.call(cbind, weights)
